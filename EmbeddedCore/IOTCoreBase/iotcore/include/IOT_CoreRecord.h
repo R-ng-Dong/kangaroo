@@ -53,15 +53,16 @@ typedef struct
     uint16_t fieldCount;
 } IOT_CoreRecordBlock_t;
 
-/** How many record blocks one GET_STATE reply may carry.
+/** How many record blocks one GET_STATE reply may carry: one per recorded series, i.e. per
+ *  (element, attribute) pair -- not per rule, since one rule matches every element of its type.
  *
- * Each costs ~242 bytes of payload (240-byte block plus its framing), and the reply is
- * reallocated to its exact size as each block is added -- so the peak contiguous demand
- * is the final payload size, drawn from the same heap a TLS handshake needs one large
- * contiguous block of. 4 matches the cap a record reply already uses, so neither reply
- * path can outgrow the other's assumptions. An app wanting more walks the chain with a
- * Record V2 history query, which is the path that has always existed. */
-#define IOT_CORE_RECORD_STATE_BLOCKS_MAX 4
+ * The app learns a series' first checkpoint ONLY from this reply, so a series left out has no
+ * history in the app at all; the SDK logs a warning when that happens. Each full block costs
+ * ~226 bytes of payload, and the reply is reallocated to its exact size as each block is
+ * added, so the peak contiguous demand is the final payload size, drawn from the heap a TLS
+ * handshake needs one large contiguous block of. Measured at 12 full blocks: a 2855-byte reply,
+ * the largest free block never below 40960 bytes while it was sent, all of it back after the send. */
+#define IOT_CORE_RECORD_STATE_BLOCKS_MAX 12
 
 /**
  * @brief One block plus the identity needed to encode it.

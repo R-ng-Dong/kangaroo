@@ -11,6 +11,7 @@ typedef enum
     ENERGY_SAVING_TANK_COLD = 1
 } EnergySavingTank_t;
 
+_bool TankFaulted(EnergySavingTank_t tank);
 void EnergySavingManagerInit(void);
 _bool EnergySavingManagerClearConfig(void);
 _bool EnergySavingManagerSetSchedule(_bool enabled, UI16 start_minute, UI16 end_minute);

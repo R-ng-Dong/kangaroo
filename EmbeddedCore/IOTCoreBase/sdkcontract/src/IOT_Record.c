@@ -1592,9 +1592,11 @@ static void recordTimerCb(void *unused)
 
 /* Blocks handed back rather than sent. See the header for why this is not ServeGet.
  *
- * Scratch is static and sized to the same 4 as ServeGet's, which is also the cap the
- * GET_STATE path applies -- the two reply paths agree on how many blocks one message
- * carries, so neither can outgrow the other's assumptions. */
+ * Scratch is static and sized to IOT_CORE_RECORD_STATE_BLOCKS_MAX, the cap core applies to a
+ * GET_STATE reply. It counts SERIES -- (element, attribute) pairs -- not rules: one rule
+ * matches every element of its type, so four rules can make six series. A series left out
+ * has no history in the app, which learns a series' first checkpoint only from this reply,
+ * so leaving one out is logged rather than silent. */
 iot_err_t IOT_ContractRecordGetCurrentBlocks(uint16_t eid, IOT_CoreRecordStateBlock_t *outBlocks,
                                      uint8_t maxBlocks, uint8_t *outCount)
 {
@@ -1615,9 +1617,10 @@ iot_err_t IOT_ContractRecordGetCurrentBlocks(uint16_t eid, IOT_CoreRecordStateBl
     }
 
     uint8_t n = 0;
+    uint8_t leftOut = 0;
     const uint8_t cap = (maxBlocks < IOT_CORE_RECORD_STATE_BLOCKS_MAX)
                             ? maxBlocks : IOT_CORE_RECORD_STATE_BLOCKS_MAX;
-    for (uint8_t i = 0; i < CONFIG_IOT_RECORD_MAX_INSTANCES && n < cap; i++)
+    for (uint8_t i = 0; i < CONFIG_IOT_RECORD_MAX_INSTANCES; i++)
     {
         RecordState_t *inst = &s_instances[i];
         if (!inst->used || inst->eid != eid)
@@ -1629,6 +1632,11 @@ iot_err_t IOT_ContractRecordGetCurrentBlocks(uint16_t eid, IOT_CoreRecordStateBl
         correctIfSyncedLocked(inst);
         if (inst->provisional || inst->checkpoint == 0)
         {
+            continue;
+        }
+        if (n >= cap)
+        {
+            leftOut++;
             continue;
         }
         uint16_t fieldCount = 0;
@@ -1696,6 +1704,12 @@ iot_err_t IOT_ContractRecordGetCurrentBlocks(uint16_t eid, IOT_CoreRecordStateBl
     }
 
     recordUnlock();
+    if (leftOut > 0)
+    {
+        IOT_LOGW(TAG, "EID %04x: %u recorded series left out of the state reply (cap %u); the app shows no "
+                      "history for them -- record fewer (element, attribute) pairs",
+                 eid, (unsigned) leftOut, (unsigned) cap);
+    }
     *outCount = n;
     return IOT_OK;
 }

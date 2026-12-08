@@ -23,6 +23,7 @@
 #include "energy_saving_manager.h"
 #include "warning_manager.h"
 #include "dao/IOT_DaoRecord.h"
+#include "iot_smart.h"
 
 #include "IOT_Record.h"
 #include "services/IOT_ContractStateQuery.h"
@@ -373,12 +374,13 @@ static iot_err_t IOT_ExCoreEventHandleSmart(IOT_CoreSmartEvent_t *smartEvent)
         IOT_CoreSmartEventEnableDisableData_t *data = &smartEvent->data.enableDisable;
         IOT_LOGI(TAG, "SMART event SMART_EVENT_ENABLE_DISABLE, smid: %04x, en/dis: %d", data->smid, data->enabled);
 
-        IotSmartEnableCommand(data->smid, data->enabled);
+        (void)IotSmartEnableCommand(data->smid, data->enabled);
+        iot_err = IotSmartScenarioEnable(data->smid, data->enabled) ? IOT_OK : IOT_ERR_FAIL;
         // REQUIRED: call after DAO update — core sends cloud ack from here
         IOT_CoreSmartCmdResponse_t resp = {
             .cmdType = IOT_SMART_CMD_ENABLE_DISABLE,
             .cfm     = 0,
-            .result  = IOT_OK,
+            .result  = iot_err,
             .ctx     = data->ctx,
         };
         IOT_CoreRespondSmartCmd(&resp);
@@ -389,6 +391,7 @@ static iot_err_t IOT_ExCoreEventHandleSmart(IOT_CoreSmartEvent_t *smartEvent)
         IOT_CoreSmartEventRemoveAnnounceData_t *data = &smartEvent->data.removeAnnounce;
         IOT_LOGI(TAG, "SMART event: REMOVE_ANNOUNCE, SMID=%04x", data->smid);
         // TODO: Remove automation with this SMID from your DAO
+        IotSmartDeleteCmdBinding(data->smid);
         IotSmartUnBindCommand(data->smid);
         break;
     }
@@ -397,7 +400,7 @@ static iot_err_t IOT_ExCoreEventHandleSmart(IOT_CoreSmartEvent_t *smartEvent)
         IOT_CoreSmartEventActiveByUserData_t *data = &smartEvent->data.activeByUser;
         IOT_LOGI(TAG, "SMART event: ACTIVE_BY_USER, SMID=%04x", data->smid);
         // TODO: Execute automation commands for this SMID
-
+        IotSmartExecuteCmd(data->smid);
         break;
     }
     case SMART_EVENT_ACTIVE_BY_SCHEDULE:
@@ -413,7 +416,7 @@ static iot_err_t IOT_ExCoreEventHandleSmart(IOT_CoreSmartEvent_t *smartEvent)
             iot_log_hex_dump(LOG_LEVEL_INFO, data->uuidv4, data->uuidv4Len, "Schedule UUID:");
         }
         // TODO: Execute scheduled automation commands
-
+        IotSmartExecuteCmd(data->smid);
         break;
     }
     case SMART_EVENT_ACTIVE_BY_TRIGGER:
@@ -631,6 +634,8 @@ static iot_err_t IOT_ExCoreEventHandleSmart(IOT_CoreSmartEvent_t *smartEvent)
                 }
             }
         }
+        IotSmartSetBindCmd(data);
+
         // TODO: Store command binding in your DAO (IOT_DaoSmartMgmt equivalent)
 
         // REQUIRED: call after DAO save — core sends cloud ack from here
@@ -648,7 +653,7 @@ static iot_err_t IOT_ExCoreEventHandleSmart(IOT_CoreSmartEvent_t *smartEvent)
         IOT_CoreSmartEventUnboundCmdData_t *data = &smartEvent->data.unboundCmd;
         IOT_LOGI(TAG, "SMART event: UNBOUND_CMD, SMID=%04x, EID=%04x", data->smid, data->eid);
         // TODO: Remove command binding from your DAO
-
+        IotSmartDeleteCmdBinding(data->smid);
         // REQUIRED: call after DAO delete — core sends cloud ack from here
         IOT_CoreSmartCmdResponse_t resp = {
             .cmdType = IOT_SMART_CMD_UNBOUND_CMD,

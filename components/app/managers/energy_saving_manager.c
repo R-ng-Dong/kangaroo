@@ -188,7 +188,7 @@ static UI8 ClampTemperature(EnergySavingTank_t tank, UI8 temperature)
  * is refused, exactly like the reference's Purifier_TankFaultBlocksOn.
  * Before the first STATUS frame the state is unknown, so ON is refused too;
  * OFF is always allowed (it is the protective direction). */
-static _bool TankFaulted(EnergySavingTank_t tank)
+_bool TankFaulted(EnergySavingTank_t tank)
 {
     if (D_FALSE == HasMessageType1())
     {

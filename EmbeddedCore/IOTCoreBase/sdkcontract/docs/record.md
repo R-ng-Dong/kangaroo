@@ -36,6 +36,12 @@ no error: the app simply shows an empty chart.
    value, not an element id. One rule covers every element of that type -- `{IOT_DEVTYPE_SWITCH,
    IOT_ATTR_ONOFF}` records each gang of a 3-gang switch as its own series. To record or skip one
    particular element, use the override.
+   **Keep a device at or under `IOT_CORE_RECORD_STATE_BLOCKS_MAX` (12) series.** Count series, not
+   rules: a rule for an attribute that three elements carry is three series. The app learns each
+   series' first checkpoint only from the GET_STATE reply, which carries at most that many, so a
+   series past the limit has no history in the app at all. The contract logs a warning (`series
+   left out of the state reply`) when that happens. Each series also adds about 230 bytes to the
+   GET_STATE reply.
 2. **Record every change, with the cloud's element ids. Yours on both paths.** Every element-state
    change -- from a STATE_SET, from your own hardware, from a sub-device -- must reach Record, keyed
    by the element ids the cloud assigned at provisioning, never your application's own numbering.
@@ -314,8 +320,10 @@ current (open) block.
 
 When the GET_STATE request carries a time request (`unixTime` non-NULL), attach the open block of
 each recorded attribute of that `eid` as `IOT_CoreRecordStateBlock_t` (block +
-`eid`/`elemId`/`attrId`/`valueCount`), at most `IOT_CORE_RECORD_STATE_BLOCKS_MAX`. `NULL`/0 is
-fine: the device records nothing yet, or its clock has not synced.
+`eid`/`elemId`/`attrId`/`valueCount`), at most `IOT_CORE_RECORD_STATE_BLOCKS_MAX` (12); core
+drops any past that. `NULL`/0 is fine: the device records nothing yet, or its clock has not
+synced. A series left out of this reply has no history in the app, so a store that cannot fit
+every series should say so in its log, as the contract's does.
 
 ### Pushing closed blocks
 

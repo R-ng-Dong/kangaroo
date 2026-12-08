@@ -61,7 +61,7 @@ link. Every name a public header declares is listed here, and a check in our bui
 
 | Name | Meaning |
 |---|---|
-| `IOT_CONTRACT_VERSION_MAJOR`, `_MINOR`, `_PATCH`, `IOT_CONTRACT_VERSION_STRING` | Contract API version (`2.3.0`) |
+| `IOT_CONTRACT_VERSION_MAJOR`, `_MINOR`, `_PATCH`, `IOT_CONTRACT_VERSION_STRING` | Contract API version (`2.3.1`) |
 | `IOT_CONTRACT_MAX_ELEMENTS` | Most elements a device can declare (16) |
 | `IOT_CONTRACT_REPORT_FIELDS_MAX` | Most fields in one `IOT_ContractReportFields()` value (8) |
 | `IOT_CONTRACT_EVENT_SUBSCRIBERS_MAX` | Most contract event subscribers (4) |

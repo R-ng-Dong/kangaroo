@@ -68,9 +68,14 @@
 #define IOT_STACK_DAO_TASK_PEAK 1272 /* measured, ESP32-C3 */
 
 /* ── cache_flush ──────────────────────────────────────────────────────────────
- * Write-back flush; hands the actual write to dao_task, hence the very low peak. */
-#define IOT_STACK_CACHE_FLUSH 2048
-#define IOT_STACK_CACHE_FLUSH_PEAK 504 /* measured, ESP32-C3 */
+ * Write-back flush; hands the actual write to dao_task. The peak is a flush that LOGS: the
+ * worker logs a failed write (and, with the heap probe on, its own stack low), and the 504 B
+ * measured on a C3 before was a flush that logged nothing. On an ESP32-S3 one log
+ * line took the worker from 1080 to 2200 B and ran it past a 2048-byte stack into the heap block
+ * below; log_write() no longer keeps its buffers on the caller's stack, and the same flush
+ * now peaks at 1560 B. */
+#define IOT_STACK_CACHE_FLUSH 3072
+#define IOT_STACK_CACHE_FLUSH_PEAK 1560 /* measured, ESP32-S3, a flush that logs */
 
 /* ── console ────────────────────────────────────────────────────────────────
  * Reserved for an optional local console task. The shipped platform does not create it. */

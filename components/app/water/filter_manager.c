@@ -255,7 +255,7 @@ static UI32 GetRemainingPercent(FilterTimeIndex filter_index, UI32 used_seconds,
     }
     float percent = ((float)remaining_seconds / (float)max_seconds) * 100.0f;
 
-    return (UI32)(percent + 0.5f);
+    return (UI32)(percent + 0.99f);
 }
 
 static void FilterManagerGetLifetimePercent(UI32 now_ms, UI8 *percent_values){

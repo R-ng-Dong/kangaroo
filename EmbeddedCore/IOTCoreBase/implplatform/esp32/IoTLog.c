@@ -295,6 +295,13 @@ void log_enable_auto_flush(int enable)
 
 /* Core logging function */
 
+/* The formatting buffers live here, not in log_write()'s frame, and are used only while the
+ * log mutex is held. Every task logs, including ones sized for bookkeeping: with these on the
+ * caller's stack one log line cost the 2048-byte cache-flush worker ~1.1 KB and ran it off the
+ * end of its stack into the heap block below. */
+static char s_logMessage[256];
+static char s_logPrefix[64];
+static char s_logLine[320];
 
 void log_write(log_level_t level, const char *file, int line, const char *func,
                const char *format, ...)
@@ -307,13 +314,13 @@ void log_write(log_level_t level, const char *file, int line, const char *func,
     LOG_LOCK();
 
     va_list args;
-    char message[256];
+    char *message = s_logMessage;
     const char *color_start = "";
     const char *color_end = "";
 
     /* Format the message */
     va_start(args, format);
-    vsnprintf(message, sizeof(message), format, args);
+    vsnprintf(message, sizeof(s_logMessage), format, args);
     va_end(args);
 
     /* Set colors for terminal output */
@@ -324,7 +331,8 @@ void log_write(log_level_t level, const char *file, int line, const char *func,
     }
 
     /* Build prefix in ESP-IDF format: I (timestamp) */
-    char prefix[64] = "";
+    char *prefix = s_logPrefix;
+    prefix[0] = '\0';
     if (g_log_config.show_level)
     {
         /* %lu, not %lld: a 64-bit conversion is unrenderable under
@@ -333,7 +341,7 @@ void log_write(log_level_t level, const char *file, int line, const char *func,
            already a uint32_t of ms since boot; on a 64-bit host `unsigned long`
            still holds epoch ms. */
         long long timestamp = get_timestamp_ms();
-        snprintf(prefix, sizeof(prefix), "%s (%lu) ", log_level_string(level), (unsigned long)timestamp);
+        snprintf(prefix, sizeof(s_logPrefix), "%s (%lu) ", log_level_string(level), (unsigned long)timestamp);
     }
 
     /* Output to stdout */
@@ -364,11 +372,11 @@ void log_write(log_level_t level, const char *file, int line, const char *func,
     log_tee_fn_t tee = s_log_tee;
     if (tee)
     {
-        char linebuf[320];
-        int  n = snprintf(linebuf, sizeof(linebuf), "%s%s\n", prefix, message);
+        char *linebuf = s_logLine;
+        int  n = snprintf(linebuf, sizeof(s_logLine), "%s%s\n", prefix, message);
         if (n > 0)
         {
-            size_t len = ((size_t)n < sizeof(linebuf)) ? (size_t)n : sizeof(linebuf) - 1;
+            size_t len = ((size_t)n < sizeof(s_logLine)) ? (size_t)n : sizeof(s_logLine) - 1;
             tee(linebuf, len);
         }
     }
