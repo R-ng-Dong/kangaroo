@@ -1,0 +1,22 @@
+#
+# esp32App - Release Build Overrides
+# Merged on top of sdkconfig.defaults + sdkconfig.defaults.esp32c3
+#
+# Usage: ./build.sh --release
+#
+
+# Target (kept explicit so a clean rebuild still picks esp32c3)
+CONFIG_IDF_TARGET="esp32c3"
+
+# Log level - ERROR only - strips ESP_LOGI/W/D at compile time.
+# build.sh also uses this symbol to detect a release-generated sdkconfig.
+CONFIG_LOG_DEFAULT_LEVEL_ERROR=y
+CONFIG_LOG_MAXIMUM_LEVEL_ERROR=y
+
+# The bootloader is a separate image with its own log level, so
+# CONFIG_LOG_DEFAULT_LEVEL does not reach it. Quiet it to WARN.
+CONFIG_BOOTLOADER_LOG_LEVEL_WARN=y
+
+# Compiler - smallest binary, no assertions
+CONFIG_COMPILER_OPTIMIZATION_SIZE=y
+CONFIG_COMPILER_OPTIMIZATION_ASSERTIONS_DISABLE=y

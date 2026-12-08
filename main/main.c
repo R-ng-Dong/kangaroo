@@ -76,6 +76,6 @@ void app_main(void)
         IOT_LOGE("MAIN", "Failed to init AppInit");
     }
 
-    IOT_LOGI(TAG, "============= Version %s (5) =============\n", CONFIG_APP_PROJECT_VER);
+    IOT_LOGI(TAG, "============= Version %s =============\n", CONFIG_APP_PROJECT_VER);
     return;
 }

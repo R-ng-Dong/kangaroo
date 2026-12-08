@@ -14,7 +14,7 @@
 #include "flush_cycle_state.h"
 
 #define TDS_TASK_PERIOD_MS 1000U
-#define FLUSH_TIME_UPDATE_INTERVAL_S (1 * 60U)
+#define FLUSH_TIME_UPDATE_INTERVAL_S (15 * 60U)
 #define TDS_WARNING_CHECK_INTERVAL_MS 120000U
 #define MAX_NUM_DETECT_WARNING (TDS_WARNING_CHECK_INTERVAL_MS / TDS_TASK_PERIOD_MS)
 
@@ -74,18 +74,10 @@ static void TdsPollingTask(void *arg)
 
         if(elapsed_s >= FLUSH_TIME_UPDATE_INTERVAL_S)
         {
-            // TdsUpdateFlushTimes(elapsed_s);
+            TdsUpdateFlushTimes(elapsed_s);
             last_flush_time_update_us = esp_timer_get_time();
         }
 
-        // if(TdsIgnoreValue())
-        // {
-        //     ESP_LOGW(TAG, "ignore TDS value");
-        //     inlet_count = 0; ro_count = 0;
-        //     TdsManagerClearAllWarnings();
-        //     ulTaskNotifyTake(pdTRUE, pdMS_TO_TICKS(TDS_TASK_PERIOD_MS));
-        //     continue;
-        // }
         inlet_ppm = TdsGetValue(TDS_SENSOR_0);
         ro_ppm = TdsGetValue(TDS_SENSOR_1);
 
@@ -188,16 +180,16 @@ static _bool TdsIgnoreValue(void)
         }
     }
 
-    // FlushCycleState_t state_out;
-    // _bool ret = FlushCycleStateGet(&state_out);
-    // if(ret == D_TRUE)
-    // {
-    //     if(!state_out.drain_done || !state_out.post_filter_flush_done)
-    //     {
-    //         printf("[state] drain_done/post_filter_flush_done: %d/%d \n", state_out.drain_done, state_out.post_filter_flush_done);
-    //         return D_TRUE;
-    //     }
-    // }
+    FlushCycleState_t state_out;
+    _bool ret = FlushCycleStateGet(&state_out);
+    if(ret == D_TRUE)
+    {
+        if(!state_out.drain_done || !state_out.post_filter_flush_done)
+        {
+            // printf("[state] drain_done/post_filter_flush_done: %d/%d \n", state_out.drain_done, state_out.post_filter_flush_done);
+            return D_TRUE;
+        }
+    }
     return D_FALSE;
 }
 

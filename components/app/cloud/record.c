@@ -14,6 +14,7 @@
 #include "IOT_Osal.h"
 #include "IOT_Platform.h"
 #include "IOT_TimerMgmt.h"
+#include "dao/IOT_DaoRecord.h"
 
 #include "IOT_Contract.h"
 #include "IOT_ContractRecord.h"
@@ -69,12 +70,14 @@ static void app_on_core_event(const IOT_CoreEvent_t *event)
 
 static void app_on_device_removed(uint16_t eid, bool root)
 {
-    (void) eid;
     if(root)
     {
         ESP_LOGW(TAG, "Root device removed, clearing energy saving config and restarting");
         WaterControllerResetSystem();
-        EnergySavingManagerClearConfig();
+        if (IOT_DaoRecordRemoveDevice(eid) != IOT_OK)
+            IOT_LOGE(TAG, "Failed to remove device record data");
+        if(EnergySavingManagerClearConfig() != D_TRUE)
+            IOT_LOGE(TAG, "Failed to remove energy saving config");
         IOT_ApplicationRestartChip();
     }
 }
@@ -93,7 +96,12 @@ static void app_on_contract_event(const IOT_ContractEvent_t *event, void *arg)
 
 _bool AppRecordInit(const char *modelId)
 {
-    iot_err_t err =  AppRecordConfigure();
+    iot_err_t err = AppRecordConfigure();
+    if (err != IOT_OK)
+    {
+        IOT_LOGE(TAG, "AppRecordConfigure failed: %s", iot_err_to_name(err));
+        return D_FALSE;
+    }
     // (void) IOT_ContractSubscribe(app_on_contract_event, NULL);
 
     const IOT_ContractConfig_t config = {

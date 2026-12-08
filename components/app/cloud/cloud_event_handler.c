@@ -21,6 +21,8 @@
 #include "app.h"
 #include "cloud_sync.h"
 #include "energy_saving_manager.h"
+#include "warning_manager.h"
+#include "dao/IOT_DaoRecord.h"
 
 #include "IOT_Record.h"
 #include "services/IOT_ContractStateQuery.h"
@@ -886,7 +888,13 @@ static iot_err_t IOT_ExCoreEventHandleDevice(IOT_CoreDeviceEvent_t *deviceEvent)
          * reachable: the next sync attempt or a reboot retries the cloud. */
         IOT_LOGW(TAG, "DEVICE event: PROVISION_CANCELLED");
         TdsTaskStart();
-        LedManagerSetNormal();
+        if(WarningManagerGetMask())    
+        {
+            LedManagerSetError();
+        }else{
+            LedManagerSetNormal();
+        }
+
         LedManagerSetNetworkWaiting();
         break;
     }
@@ -1041,7 +1049,13 @@ static iot_err_t IOT_ExCoreEventHandleDevice(IOT_CoreDeviceEvent_t *deviceEvent)
          * once IOT_CoreIsCloudConnected() is true (subscriptions confirmed);
          * a publish on this edge is silently lost. */
         IOT_LOGI(TAG, "DEVICE event: CLOUD_CONNECTED");
-        LedManagerSetNormal();
+        if(WarningManagerGetMask())    
+        {
+            LedManagerSetError();
+        }else{
+            LedManagerSetNormal();
+        }
+        
         CloudSyncNotifyCloudConnected();
         break;
     }
@@ -1366,6 +1380,18 @@ iot_err_t DeviceRegisterEvent(void)
 void RootDeviceFactoryReset(void)
 {
     IOT_LOGW(TAG, "Factory reset triggered. Restarting device...");
+
+    uint16_t eid = 0;
+    if (IOT_CoreGetRootEid(&eid) != IOT_OK)
+    {
+        IOT_LOGE(TAG, "Get Eid Failed");
+        // return ;
+    }
+    if (IOT_DaoRecordRemoveDevice(eid) != IOT_OK)
+        IOT_LOGE(TAG, "Failed to remove device record data");
+    if(EnergySavingManagerClearConfig() != D_TRUE)
+        IOT_LOGE(TAG, "Failed to remove energy saving config");
+
     iot_err_t iot_err = IOT_DaoDeviceFactoryReset();
     if (iot_err != IOT_OK)
     {

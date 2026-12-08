@@ -70,6 +70,7 @@ void FlushCycleStateInit(void)
         stored.version == FLUSH_CYCLE_STATE_VERSION)
     {
         s_state = stored.state;
+        ESP_LOGI(TAG, "Flush remaining: drain %lu post filter %lu", s_state.drain_time_s, s_state.post_filter_flush_time_s);
         return;
     }
 
@@ -89,7 +90,7 @@ void FlushCycleStateInit(void)
     // }
 
     s_state = (FlushCycleState_t){
-        .drain_time_s = 30U * 60U,
+        .drain_time_s = 8382, // 57l
         .post_filter_flush_time_s = 0,
         .total_drain_water_filter1 = 0,
         .total_drain_water_filter2 = 0,
@@ -167,24 +168,40 @@ _bool FlushCycleStateSetTotalDrainWater(UI8 filter_idx)
     switch (filter_idx)
     {
     case 0:
+    {
         updated.total_drain_water_filter1 += 15;
+        updated.post_filter_flush_time_s = 2206;
         break;
+    }
     case 1:
+    {
         updated.total_drain_water_filter2 += 15;
+        updated.post_filter_flush_time_s = 2206;
         break;
+    }
     case 2:
+    {
         updated.total_drain_water_filter3 += 15;
+        updated.post_filter_flush_time_s = 2206;
         break;
+    }
     case 3:
+    {
         updated.total_drain_water_ro += 20;
+        updated.post_filter_flush_time_s = 2942;
         break;
+    }
     case 4:
+    {
         updated.total_drain_water_post += 25;
+        updated.post_filter_flush_time_s = 3677;
         break;
+    }
     
     default:
         break;
     }
+    updated.post_filter_flush_done = 0;
     return FlushCycleStateUpdate(&updated);
 }
 
