@@ -168,7 +168,7 @@ static void SendResponse(int socket_fd, const struct sockaddr_in *peer, socklen_
     }
 }
 
-static void TestAdc(cJSON *data)
+static void TestAdcPcba(cJSON *data) // test PCBA
 {
     TdsTaskStop();
 
@@ -198,6 +198,16 @@ static void TestAdc(cJSON *data)
     cJSON_AddNumberToObject(data, "raw1", raw_sensor1);
     cJSON_AddNumberToObject(data, "raw2", raw_sensor2);
     cJSON_AddStringToObject(data, "source", "tds_sensor");
+    SetResult(data, 1U, NULL);
+}
+
+static void TestAdc(cJSON *data) // test tool KGR
+{
+    /* Keep the TDS task running; these are its latest calculated ppm values. */
+    cJSON_AddNumberToObject(data, "raw1", TdsGetValue(TDS_SENSOR_0));
+    cJSON_AddNumberToObject(data, "raw2", TdsGetValue(TDS_SENSOR_1));
+    cJSON_AddStringToObject(data, "source", "tds_sensor");
+    cJSON_AddStringToObject(data, "unit", "ppm");
     SetResult(data, 1U, NULL);
 }
 
@@ -344,6 +354,10 @@ static void HandlePcbaCommand(const char *method, const cJSON *params, cJSON *da
         if (stored)
             cJSON_AddBoolToObject(data, "restartRequired", true);
         SetResult(data, stored, "set_model_failed");
+    }
+    else if (0 == strcmp(method, "testAdcPcba"))
+    {
+        TestAdcPcba(data);
     }
     else
     {
@@ -573,7 +587,7 @@ static void HandleRequest(int socket_fd, const char *request, size_t length,
         0 == strcmp(method_name, "testAdc") || 0 == strcmp(method_name, "testInput") ||
         0 == strcmp(method_name, "testLed") || 0 == strcmp(method_name, "adc") ||
         0 == strcmp(method_name, "input") || 0 == strcmp(method_name, "output") ||
-        0 == strcmp(method_name, "lc8823") || 0 == strcmp(method_name, "setModel"))
+        0 == strcmp(method_name, "lc8823") || 0 == strcmp(method_name, "setModel") || 0 == strcmp(method_name, "testAdcPcba"))
     {
         HandlePcbaCommand(method_name, params, data);
     }

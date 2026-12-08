@@ -100,6 +100,6 @@ void app_main(void)
     }
 #endif
 
-    IOT_LOGI(TAG, "=============[TEST-PRODUCT] Version %s(5) =============\n", CONFIG_APP_PROJECT_VER);
+    IOT_LOGI(TAG, "=============[TEST-PRODUCT] Version %s (1) =============\n", CONFIG_APP_PROJECT_VER);
     return;
 }
